@@ -99,7 +99,7 @@ target_link_libraries(libultraship
 )
 if(WIN32 AND NOT MSVC)
     find_package(dlfcn-win32 REQUIRED)
-    target_link_libraries(libultraship PUBLIC dlfcn-win32::dl)
+    target_link_libraries(libultraship PUBLIC dlfcn-win32::dl dbghelp shlwapi ksuser ole32 uuid winmm)
 endif()
 
 # OpenGL was formerly linked transitively via the (removed) ImGui target; a couple of renderer
