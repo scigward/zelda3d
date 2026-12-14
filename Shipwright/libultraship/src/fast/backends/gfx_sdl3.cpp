@@ -5,11 +5,7 @@
 
 #include "fast/Fast3dWindow.h"
 
-#ifdef __MINGW32__
-#define FOR_WINDOWS 1
-#else
-#define FOR_WINDOWS 0
-#endif
+#define FOR_WINDOWS 0 // the GL path is gone; every platform uses SDL3
 
 #include "ship/Context.h"
 #include "ship/config/ConsoleVariable.h"
@@ -45,7 +41,6 @@
 #ifdef _WIN32
 #include <WTypesbase.h>
 #include <Windows.h>
-#include <SDL_syswm.h>
 #endif
 
 #define GFX_BACKEND_NAME "SDL"
@@ -297,7 +292,7 @@ void GfxWindowBackendSDL3::Close() {
     mIsRunning = false;
 }
 
-#ifdef _WIN32
+#if 0 // SDL2 window subclassing; SDL3 handles DPI and session end itself
 static LRESULT CALLBACK gfx_sdl_wnd_proc(HWND h_wnd, UINT message, WPARAM w_param, LPARAM l_param) {
     switch (message) {
         case WM_GETDPISCALEDSIZE:
@@ -340,7 +335,7 @@ void GfxWindowBackendSDL3::Init(const char* gameName, const char* gfxApiName, bo
         if (hv > 0) mWindowHeight = (uint32_t)hv;
     }
 
-#if defined(_WIN32) && SDL_VERSION_ATLEAST(2, 24, 0)
+#if 0 // SDL3 is DPI aware by default and has no such hint
     /* fix DPI scaling issues on Windows */
     // SDL3-MIGRATION: SDL_HINT_WINDOWS_DPI_AWARENESS is Windows-only and gone from SDL3 headers
     // on other platforms; guard it under _WIN32.
@@ -439,7 +434,7 @@ void GfxWindowBackendSDL3::Init(const char* gameName, const char* gfxApiName, bo
     if (mWnd != nullptr) {
         SDL_SetWindowPosition(mWnd, posX, posY);
     }
-#ifdef _WIN32
+#if 0
     // Get Windows window handle and use it to subclass the window procedure.
     // Needed to circumvent SDLs DPI scaling problems under windows (original does only scale *sometimes*).
     SDL_SysWMinfo wmInfo;
