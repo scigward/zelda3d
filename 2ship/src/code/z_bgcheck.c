@@ -1405,7 +1405,7 @@ s32 BgCheck_CountStaticLookupNodes(CollisionContext* colCtx) {
     Vec3f curSubdivMin;
     Vec3f curSubdivMax;
     s32 sx, sy, sz;
-    s16 sxMin, syMin, szMin, sxMax, syMax, szMax;
+    s32 sxMin, syMin, szMin, sxMax, syMax, szMax; // s32: GetPolySubdivisionBounds writes through s32*
     s32 polyIdx;
     s32 count = 0;
     f32 subdivLengthX = colCtx->subdivLength.x + (2 * BGCHECK_SUBDIV_OVERLAP);
@@ -1673,8 +1673,8 @@ void BgCheck_Allocate(CollisionContext* colCtx, PlayState* play, CollisionHeader
     // those pairs with the same predicate gives the exact requirement — no guessed multiplier.
     if (Zelda3D_MM_CollisionDiverted()) {
         s32 needed = BgCheck_CountStaticLookupNodes(colCtx);
-        // the count can come out a few nodes short of what the build then uses; past the pool it corrupts memory
-        customNodeListMax = MIN(needed * 2 + 256, 0xFFF0);
+        customNodeListMax = needed + 2; // headroom: SSNodeList_GetNextNode increments BEFORE testing
+                                        // against max, so the last slot is unusable
     }
     if (customNodeListMax > 0) {
         // tblMax is set without checking if customNodeListMax will result in a memory overflow
