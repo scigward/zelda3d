@@ -29,7 +29,7 @@
 #include <SDL3/SDL.h>
 #ifdef __APPLE__
 #include "ship/utils/macUtils.h"
-#else
+#elif !defined(_WIN32)
 #define GL_GLEXT_PROTOTYPES 1
 #include <SDL3/SDL_opengles2.h>
 #endif
