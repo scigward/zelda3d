@@ -133,7 +133,7 @@ int ResolveObjectModel(int objectId) {
         static int skinnedEnabled = -1;
         if (skinnedEnabled < 0) {
             const char* value = getenv("ZELDA3D_MM_SKINNED");
-            skinnedEnabled = value != nullptr && value[0] != '\0' && value[0] != '0';
+            skinnedEnabled = value == nullptr || value[0] != '0'; // on unless set to 0
         }
         if (!skinnedEnabled) {
             Z3D_LOG(MM_MODEL, "skip obj=0x%03X (%s): skinned (%zu bones)\n", objectId, name, boneCount);

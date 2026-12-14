@@ -1667,6 +1667,21 @@ void BgCheck_Allocate(CollisionContext* colCtx, PlayState* play, CollisionHeader
     // those pairs with the same predicate gives the exact requirement — no guessed multiplier.
     if (Zelda3D_MM_CollisionDiverted()) {
         s32 needed = BgCheck_CountStaticLookupNodes(colCtx);
+        // node ids are u16 and 0xFFFF is SS_NULL: past that the ids wrap and the insert loop never ends
+        while (needed > 0xFFF0 && (colCtx->subdivAmount.x > 1 || colCtx->subdivAmount.z > 1)) {
+            colCtx->subdivAmount.x = MAX(colCtx->subdivAmount.x / 2, 1);
+            colCtx->subdivAmount.z = MAX(colCtx->subdivAmount.z / 2, 1);
+            colCtx->maxBounds.x = colCtx->colHeader->maxBounds.x;
+            colCtx->maxBounds.z = colCtx->colHeader->maxBounds.z;
+            BgCheck_SetSubdivisionDimension(colCtx->minBounds.x, colCtx->subdivAmount.x, &colCtx->maxBounds.x,
+                                            &colCtx->subdivLength.x, &colCtx->subdivLengthInv.x);
+            BgCheck_SetSubdivisionDimension(colCtx->minBounds.z, colCtx->subdivAmount.z, &colCtx->maxBounds.z,
+                                            &colCtx->subdivLength.z, &colCtx->subdivLengthInv.z);
+            needed = BgCheck_CountStaticLookupNodes(colCtx);
+        }
+        fprintf(stderr, "ZELDA3D BGCHECK: 3DS collision %d polys, %d lookup nodes, grid %dx%dx%d\n",
+                colCtx->colHeader->numPolygons, needed, colCtx->subdivAmount.x, colCtx->subdivAmount.y,
+                colCtx->subdivAmount.z);
         customNodeListMax = needed + 2; // headroom: SSNodeList_GetNextNode increments BEFORE testing
                                         // against max, so the last slot is unusable
     }

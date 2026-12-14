@@ -63,7 +63,7 @@ int collisionDivertEnabled() {
     static int v = -1;
     if (v < 0) {
         const char* e = getenv("ZELDA3D_MM_COLLISION");
-        v = (e != nullptr && e[0] != '\0') ? atoi(e) : 0;
+        v = (e != nullptr && e[0] != '\0') ? atoi(e) : 1; // on unless set to 0
     }
     return v;
 }

@@ -20,7 +20,7 @@ static int mm_link_enabled(void) {
     static int sCached = -1;
     if (sCached < 0) {
         const char* v = getenv("MM_ZELDA3D_LINK");
-        sCached = (v != NULL && v[0] != '\0' && v[0] != '0') ? 1 : 0;
+        sCached = (v == NULL || v[0] != '0') ? 1 : 0; // on unless set to 0
     }
     return sCached;
 }
