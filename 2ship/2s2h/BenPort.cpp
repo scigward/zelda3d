@@ -482,7 +482,7 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
                 extract = Extractor();
                 if (extract.RunFileStandalone(file)) {
                     if (std::filesystem::exists(Ship::Context::LocateFileAcrossAppDirs("mm.o2r", appShortName))) {
-                        if (Z3D_ReextractSuppressed()) {
+                        if (Z3D_ReextractSuppressed() || argc <= 1) { // saved ROM choice, not a request to extract
                             extractStep = ES_VERIFY;
                         } else {
                             std::string msg = "Archive for current ROM, mm.o2r, already exists.\nExtract again?";
