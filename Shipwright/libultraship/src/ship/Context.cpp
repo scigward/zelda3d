@@ -983,6 +983,11 @@ std::string Context::GetAppDirectoryPath(const std::string& appName) {
     return std::string(home) + "/Documents";
 #endif
 
+#ifdef _WIN32
+    // portable like 2 Ship on Windows: saves, configuration and archives live beside the exe
+    return GetAppBundlePath();
+#endif
+
 #if defined(__APPLE__)
     FolderManager foldermanager;
     if (char* fpath = std::getenv("SHIP_HOME")) {
