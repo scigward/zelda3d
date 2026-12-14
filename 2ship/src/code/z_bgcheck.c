@@ -1492,6 +1492,12 @@ u32 BgCheck_InitStaticLookup(CollisionContext* colCtx, PlayState* play, StaticLo
         curSubdivMin.z = (colCtx->subdivLength.z * szMin + colCtx->minBounds.z) - BGCHECK_SUBDIV_OVERLAP;
         curSubdivMax.z = curSubdivMin.z + subdivLengthZ;
 
+        if (sxMin < 0 || syMin < 0 || szMin < 0 || sxMax >= colCtx->subdivAmount.x ||
+            syMax >= colCtx->subdivAmount.y || szMax >= colCtx->subdivAmount.z) {
+            fprintf(stderr, "ZELDA3D BGCHECK: poly %d cells %d..%d %d..%d %d..%d outside the %dx%dx%d grid\n", polyIdx,
+                    sxMin, sxMax, syMin, syMax, szMin, szMax, colCtx->subdivAmount.x, colCtx->subdivAmount.y,
+                    colCtx->subdivAmount.z);
+        }
         for (sz = szMin; sz < szMax + 1; sz++) {
             jLookup = (colCtx->subdivAmount.x * syMin) + iLookup;
             curSubdivMin.y = (colCtx->subdivLength.y * syMin + colCtx->minBounds.y) - BGCHECK_SUBDIV_OVERLAP;
@@ -1683,6 +1689,18 @@ void BgCheck_Allocate(CollisionContext* colCtx, PlayState* play, CollisionHeader
 
     SSNodeList_Init(&colCtx->polyNodes);
     SSNodeList_Alloc(play, &colCtx->polyNodes, tblMax, colCtx->colHeader->numPolygons);
+    if (Zelda3D_MM_CollisionDiverted()) {
+        fprintf(stderr, "ZELDA3D BGCHECK: grid %dx%dx%d min %.0f %.0f %.0f max %.0f %.0f %.0f cell %.0f %.0f %.0f\n",
+                colCtx->subdivAmount.x, colCtx->subdivAmount.y, colCtx->subdivAmount.z, colCtx->minBounds.x,
+                colCtx->minBounds.y, colCtx->minBounds.z, colCtx->maxBounds.x, colCtx->maxBounds.y,
+                colCtx->maxBounds.z, colCtx->subdivLength.x, colCtx->subdivLength.y, colCtx->subdivLength.z);
+        fprintf(stderr, "ZELDA3D BGCHECK: lookup %p (%d bytes), nodes %p (max %d), header polys %d verts %d\n",
+                (void*)colCtx->lookupTbl,
+                (s32)(colCtx->subdivAmount.x * colCtx->subdivAmount.y * colCtx->subdivAmount.z * sizeof(StaticLookup)),
+                (void*)colCtx->polyNodes.tbl, colCtx->polyNodes.max, colCtx->colHeader->numPolygons,
+                colCtx->colHeader->numVertices);
+        fflush(stderr);
+    }
 
     lookupTblMemSize = BgCheck_InitStaticLookup(colCtx, play, colCtx->lookupTbl);
     if (Zelda3D_MM_CollisionDiverted()) {
