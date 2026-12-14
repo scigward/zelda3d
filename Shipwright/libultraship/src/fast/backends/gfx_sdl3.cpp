@@ -860,7 +860,7 @@ volatile int  gSoh3dCapturePending = 0;
 // block: __APPLE__ pulls macUtils, not GL), and Apple desktop always builds the SDL3 GPU
 // renderer, so the GL dump is unreachable there — compile it out rather than reference
 // undeclared GL symbols.
-#ifndef __APPLE__
+#if !defined(__APPLE__) && !defined(_WIN32)
 static void Soh3dWritePpm(SDL_Window* wnd, const char* path) {
     int w = 0, h = 0;
     SDL_GetWindowSizeInPixels(wnd, &w, &h); // SDL3-MIGRATION: SDL_GL_GetDrawableSize -> SDL_GetWindowSizeInPixels
