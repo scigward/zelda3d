@@ -31,8 +31,9 @@ jobs:
 
       - name: Fetch Lucent
         run: |
-          git clone -q https://github.com/SomeoneIsWorking/lucent.git build/deps/lucent-source
-          git -C build/deps/lucent-source checkout -q --detach 3c915f62d7d7395647be69b3904f3145a2873a97
+          mkdir -p build/deps/lucent-source && cd build/deps/lucent-source
+          git init -q && git remote add origin https://github.com/SomeoneIsWorking/lucent.git
+          git fetch -q --depth 1 origin 3c915f62d7d7395647be69b3904f3145a2873a97 && git checkout -q FETCH_HEAD
 
       - uses: actions/cache@v4
         with:

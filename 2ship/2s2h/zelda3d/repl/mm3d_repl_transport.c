@@ -70,12 +70,19 @@ static void Zelda3D_MmReplExecuteLine(char* line, Zelda3DMmReplCommandHandler ha
 
 static void Zelda3D_MmReplOpen(void) {
     const char* path = getenv("ZELDA3D_MM_REPL");
+#ifdef _WIN32
+    (void)path;
+    sFd = -1; // the REPL needs a POSIX fifo
+    return;
+#endif
     if ((path == NULL) || (path[0] == '\0')) {
         sFd = -1;
         return;
     }
+#ifndef _WIN32
     mkfifo(path, 0666);                    // EEXIST is expected across controlled restarts.
     sFd = open(path, O_RDWR | O_NONBLOCK); // O_RDWR keeps a writer so reads never return EOF.
+#endif
     snprintf(sOutputPath, sizeof(sOutputPath), "%s.out", path);
     if (sFd >= 0) {
         FILE* output = fopen(sOutputPath, "w");
