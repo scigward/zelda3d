@@ -1,6 +1,10 @@
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/cvars.cmake)
 
-add_library(libultraship SHARED)
+if(ZELDA3D_STATIC_MM)
+    add_library(libultraship STATIC)
+else()
+    add_library(libultraship SHARED)
+endif()
 set_target_properties(libultraship PROPERTIES PREFIX "")
 set_property(TARGET libultraship PROPERTY CXX_STANDARD 20)
 # Need to set C11 for libgfxd (_Alignas)
@@ -93,6 +97,10 @@ endif()
 target_link_libraries(libultraship
     PUBLIC SDL3::SDL3 ImGui
 )
+if(WIN32 AND NOT MSVC)
+    find_package(dlfcn-win32 REQUIRED)
+    target_link_libraries(libultraship PUBLIC dlfcn-win32::dl)
+endif()
 
 # OpenGL was formerly linked transitively via the (removed) ImGui target; a couple of renderer
 # paths (e.g. gfx_sdl3.cpp frame-dump glReadPixels) still need it. find_package(OpenGL) is in

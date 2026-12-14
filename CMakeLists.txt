@@ -35,6 +35,13 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Minimum OS X deployment ve
 # own and reads PROJECT_VERSION_* from here (soh/CMakeLists.txt:807), as does CMake/Packaging.cmake.
 project(Ship VERSION 9.2.3 LANGUAGES C CXX)
 
+# Windows (MinGW) builds Majora's Mask alone, as one executable with the engine linked in.
+option(ZELDA3D_BUILD_OOT "Build the Ocarina of Time core" ON)
+option(ZELDA3D_STATIC_MM "Link the MM core, the engine and the launcher into one executable" OFF)
+if(NOT ZELDA3D_BUILD_OOT)
+    add_compile_definitions(ZELDA3D_MM_ONLY)
+endif()
+
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_custom_target(zelda3d_verify_clang
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/verify_clang.py"
@@ -204,7 +211,7 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Windows")
         set(SOH_WINDOWS_ARM64 FALSE)
     endif()
 
-    if(NOT CMAKE_TOOLCHAIN_FILE OR NOT EXISTS "${CMAKE_TOOLCHAIN_FILE}")
+    if(MSVC AND (NOT CMAKE_TOOLCHAIN_FILE OR NOT EXISTS "${CMAKE_TOOLCHAIN_FILE}"))
         message(FATAL_ERROR
             "Windows builds require a user-owned vcpkg toolchain. "
             "Run ./run.sh --bootstrap-check for the exact install command, set VCPKG_ROOT, "
@@ -359,7 +366,9 @@ add_subdirectory(${ZELDA3D_SHARED_DIR} ${CMAKE_BINARY_DIR}/zelda3d_shared)
 ################################################################################
 # GAMES — peers. Neither hosts the other.
 ################################################################################
-add_subdirectory(${ZELDA3D_OOT_DIR} ${CMAKE_BINARY_DIR}/soh)
+if(ZELDA3D_BUILD_OOT)
+    add_subdirectory(${ZELDA3D_OOT_DIR} ${CMAKE_BINARY_DIR}/soh)
+endif()
 add_subdirectory(${ZELDA3D_MM_DIR} ${CMAKE_BINARY_DIR}/mm)
 
 if(LUS_BUILD_TESTS)
@@ -555,20 +564,24 @@ endif()
 # LAUNCHER — the one binary. Must come after both games, since it depends on
 # their core targets. Holds no game code itself — see zelda3d_app/zelda3d_main.cpp.
 ################################################################################
-add_subdirectory(${ZELDA3D_SHIPWRIGHT_DIR}/zelda3d_app ${CMAKE_BINARY_DIR}/zelda3d)
+if(NOT ZELDA3D_STATIC_MM)
+    add_subdirectory(${ZELDA3D_SHIPWRIGHT_DIR}/zelda3d_app ${CMAKE_BINARY_DIR}/zelda3d)
+endif()
 
 ################################################################################
 # Packaging and asset extraction. Linux releases use tools/package_appimage.py, which stages the
 # launcher, both cores and both redistributable port archives while refusing ROM-derived archives.
 ################################################################################
-if ("${CMAKE_SYSTEM_NAME}" STREQUAL "Windows")
+if ("${CMAKE_SYSTEM_NAME}" STREQUAL "Windows" AND ZELDA3D_BUILD_OOT)
 install(DIRECTORY "${ZELDA3D_OOT_DIR}/assets/extractor/" DESTINATION ./assets/ COMPONENT ship)
 install(DIRECTORY "${ZELDA3D_OOT_DIR}/assets/xml/" DESTINATION ./assets/xml COMPONENT ship)
 endif()
 
-include(${ZELDA3D_ROOT}/cmake/Zelda3DAssetExtraction.cmake)
-include(${ZELDA3D_ROOT}/cmake/Zelda3DRuntimeArchives.cmake)
-add_dependencies(zelda3d_app zelda3d_runtime_archives)
+if(ZELDA3D_BUILD_OOT)
+    include(${ZELDA3D_ROOT}/cmake/Zelda3DAssetExtraction.cmake)
+    include(${ZELDA3D_ROOT}/cmake/Zelda3DRuntimeArchives.cmake)
+    add_dependencies(zelda3d_app zelda3d_runtime_archives)
+endif()
 
 if(CMAKE_SYSTEM_NAME MATCHES "Darwin")
 

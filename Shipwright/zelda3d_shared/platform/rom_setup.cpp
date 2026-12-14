@@ -10,6 +10,7 @@
 #include <optional>
 #include <string>
 #include <thread>
+#include <vector>
 
 namespace Zelda3D::Platform {
 namespace {
@@ -92,7 +93,10 @@ bool EnsureRomSetup(const std::filesystem::path& dataRoot) {
     }
 
     RomSelectionStore store(dataRoot);
-    const std::vector<RomKind> missing = store.ActivateConfiguredSelections();
+    std::vector<RomKind> missing = store.ActivateConfiguredSelections();
+#ifdef ZELDA3D_MM_ONLY
+    std::erase_if(missing, [](RomKind kind) { return kind == RomKind::OotN64 || kind == RomKind::Oot3ds; });
+#endif
     if (missing.empty()) {
         return true;
     }

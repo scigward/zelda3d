@@ -28,6 +28,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -70,13 +71,8 @@ const CoreSpec* FindSpec(const std::string& id) {
 // Where this executable lives. Core paths are resolved relative to it so a build tree, an install
 // tree and a sibling build dir all work without configuration.
 std::string SelfDir() {
-    char buf[4096];
-    const ssize_t n = readlink("/proc/self/exe", buf, sizeof buf - 1);
-    if (n <= 0) {
-        return ".";
-    }
-    buf[n] = '\0';
-    return dirname(buf);
+    const char* base = SDL_GetBasePath();
+    return base != nullptr ? std::filesystem::path(base).parent_path().string() : std::string(".");
 }
 
 // The build puts each core beside its own assets (build-cmake/soh/, build-cmake/mm/), and the
@@ -96,9 +92,9 @@ std::string ResolveCorePath(const CoreSpec& spec) {
 
     // realpath fails when the core is missing; keep the unresolved path so the error message names
     // what the user actually asked for rather than an empty string.
-    if (char* abs = realpath(path.c_str(), nullptr); abs != nullptr) {
-        path = abs;
-        free(abs);
+    std::error_code ec;
+    if (std::filesystem::path abs = std::filesystem::canonical(path, ec); !ec) {
+        path = abs.string();
     }
     return path;
 }
@@ -106,7 +102,24 @@ std::string ResolveCorePath(const CoreSpec& spec) {
 // Load a core and hand back its descriptor. Every failure path says which core, which path and why:
 // a launcher that reports "could not start" without naming the file it could not open turns a
 // one-line fix into a debugging session.
+#ifdef ZELDA3D_STATIC_CORE
+} // namespace
+extern "C" const Zelda3DCore* Zelda3D_CoreEntry(void);
+namespace {
+#endif
+
 const Zelda3DCore* LoadCore(const CoreSpec& spec, void** handleOut) {
+#ifdef ZELDA3D_STATIC_CORE
+    // The MM core is linked into this executable, so there is nothing to load.
+    if (strcmp(spec.id, "mm") != 0) {
+        fprintf(stderr, "ZELDA3D LAUNCHER: this build contains only Majora's Mask.\n");
+        return nullptr;
+    }
+    if (handleOut != nullptr) {
+        *handleOut = nullptr;
+    }
+    return Zelda3D_CoreEntry();
+#endif
     const std::string path = ResolveCorePath(spec);
 
     void* handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
@@ -333,7 +346,11 @@ int main(int argc, char* argv[]) {
     // Game selection: first argument if it names one, else $ZELDA3D_GAME, else OoT. Consuming the
     // argument only when it IS a game id leaves every other argument for the core, so existing
     // command lines keep working through the launcher unchanged.
+#ifdef ZELDA3D_MM_ONLY
+    std::string game = "mm";
+#else
     std::string game = "oot";
+#endif
     int gameArgc = argc;
     char** gameArgv = argv;
     if (const char* env = getenv("ZELDA3D_GAME"); env != nullptr && env[0] != '\0') {
@@ -362,7 +379,11 @@ int main(int argc, char* argv[]) {
         // Core-owned read-only assets remain beside each core. Writable archives, configuration and
         // saves resolve through SDL's OS user data directory; changing directory here no longer sends
         // them into the build tree or an AppImage mount.
+#ifdef ZELDA3D_STATIC_CORE
+        const std::string corePath = SelfDir() + "/zelda3d";
+#else
         const std::string corePath = ResolveCorePath(*spec);
+#endif
         {
             std::string dir = corePath;
             char* buf = dir.data();
@@ -384,6 +405,11 @@ int main(int argc, char* argv[]) {
         // no RmlUi assets and no extractor assets/ folder, so OoT aborted at startup reporting them
         // missing. dladdr on the entry point reports where the core was ACTUALLY loaded from,
         // following whatever ld.so resolved, rather than re-deriving a path that could disagree.
+#ifdef ZELDA3D_STATIC_CORE
+        if (true) {
+            Ship::Context::SetAppBundlePath(SelfDir());
+        } else
+#endif
         if (Dl_info info; dladdr(reinterpret_cast<void*>(core->run), &info) != 0 && info.dli_fname != nullptr) {
             std::string dir = info.dli_fname;
             char* buf = dir.data();

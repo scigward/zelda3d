@@ -1,0 +1,87 @@
+name: Windows MM build
+
+on:
+  push:
+    branches: [windows]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 340
+    defaults:
+      run:
+        shell: msys2 {0}
+    env:
+      CCACHE_DIR: ${{ github.workspace }}\.ccache
+      CCACHE_MAXSIZE: 4G
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: git zip
+          pacboy: >-
+            clang:p lld:p cmake:p ninja:p pkgconf:p python:p ccache:p
+            sdl3:p libzip:p libpng:p nlohmann-json:p tinyxml2:p spdlog:p
+            opusfile:p libvorbis:p libogg:p opus:p freetype:p bzip2:p zlib:p
+            glslang:p dlfcn:p
+
+      - name: Fetch Lucent
+        run: |
+          git clone -q https://github.com/SomeoneIsWorking/lucent.git build/deps/lucent-source
+          git -C build/deps/lucent-source checkout -q --detach 3c915f62d7d7395647be69b3904f3145a2873a97
+
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-${{ github.run_id }}
+          restore-keys: ccache-
+
+      - name: Configure
+        run: |
+          set -o pipefail
+          cmake -S . -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_LINKER_TYPE=LLD \
+            -DZELDA3D_BUILD_OOT=OFF -DZELDA3D_STATIC_MM=ON -DGAME_STR=MM 2>&1 | tee configure.log
+
+      - name: Build
+        run: |
+          set -o pipefail
+          cmake --build build-win --target mm_core ZAPD -j 4 -- -k 0 2>&1 | tee build.log
+
+      - name: Show errors
+        if: failure()
+        run: grep -E "error:|Error |undefined|FAILED" build.log configure.log | head -400 || true
+
+      - name: Package
+        run: |
+          set -e
+          pkg=zelda3d-mm-windows
+          mkdir -p $pkg
+          cp -r build-win/mm/. $pkg/
+          rm -rf $pkg/CMakeFiles $pkg/*.ninja $pkg/cmake_install.cmake $pkg/*.a
+          cp build-win/ZAPD/ZAPD.exe $pkg/
+          for exe in $pkg/zelda3d.exe $pkg/ZAPD.exe; do
+            ldd "$exe" | grep -i ucrt64 | awk '{print $3}' | xargs -r -I{} cp -n {} $pkg/
+          done
+          cp -r Shipwright/OTRExporter $pkg/OTRExporter
+          cp -r 2ship/assets/custom $pkg/custom-assets
+          (cd $pkg && python OTRExporter/extract_assets.py -z ./ZAPD.exe --norom --custom-otr-file 2ship.o2r \
+            --custom-assets-path ./custom-assets --port-ver 9.2.3)
+          ls -la $pkg | head -80
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs
+          path: |
+            configure.log
+            build.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zelda3d-mm-windows
+          path: zelda3d-mm-windows

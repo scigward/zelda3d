@@ -168,7 +168,14 @@ target_link_libraries(mm_lib PUBLIC mm_settings)
 # RTLD_LOCAL, keeping MM's and OoT's colliding decomp symbols private (claim C050). TARGET_OBJECTS
 # rather than a link against mm_lib, because a static archive contributes only what the linker finds
 # REFERENCED and the decomp reaches its actors and overlays through tables, not from the entry point.
-add_library(mm_core SHARED $<TARGET_OBJECTS:mm_lib>)
+if(ZELDA3D_STATIC_MM)
+    add_executable(mm_core $<TARGET_OBJECTS:mm_lib> ${ZELDA3D_SHIPWRIGHT_DIR}/zelda3d_app/zelda3d_main.cpp)
+    target_compile_definitions(mm_core PRIVATE ZELDA3D_STATIC_CORE)
+    target_include_directories(mm_core PRIVATE ${ZELDA3D_SHARED_DIR})
+    set_target_properties(mm_core PROPERTIES OUTPUT_NAME "zelda3d")
+else()
+    add_library(mm_core SHARED $<TARGET_OBJECTS:mm_lib>)
+endif()
 target_link_libraries(mm_core PRIVATE mm_settings)
 
 # There is NO mm executable, for the same reason OoT has none: the project builds exactly one
@@ -264,7 +271,7 @@ target_compile_options(mm_settings INTERFACE
 
 target_link_options(mm_settings INTERFACE
     -pthread
-    -Wl,-export-dynamic
+    $<$<NOT:$<PLATFORM_ID:Windows>>:-Wl,-export-dynamic>
 )
 
 # mixer.c has SIMD helpers that are far slower unoptimized.
