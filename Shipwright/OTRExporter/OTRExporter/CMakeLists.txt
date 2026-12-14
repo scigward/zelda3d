@@ -82,7 +82,7 @@ endif()
 
 set(ROOT_NAMESPACE OTRExporter)
 
-if (CMAKE_SYSTEM_NAME STREQUAL "Windows")
+if (MSVC)
     set_target_properties(${PROJECT_NAME} PROPERTIES
     	INTERPROCEDURAL_OPTIMIZATION_RELEASE "TRUE"
     )
